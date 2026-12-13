@@ -1,0 +1,21 @@
+[package]
+name = "numbersround"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+rand = "0.10.5"
+rayon = "1.12.0"
+rustc-hash = "2.1.4"
+clap = { version = "4", features = ["derive"] }
+
+[profile.release]
+debug = true
+
+[dev-dependencies]
+criterion = { version = "0.8.2", features = ["html_reports"] }
+
+[[bench]]
+name = "solver_bench"
+harness = false
+
