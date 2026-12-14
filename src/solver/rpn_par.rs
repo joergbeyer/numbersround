@@ -5,6 +5,7 @@ use std::sync::atomic::AtomicBool;
 use rayon::prelude::*;
 
 use super::rpn_pruned::SearchContext;
+use super::sorted_desc;
 use crate::{Solver, Token};
 
 /// Parallel version of [`crate::RpnPrunedSolver`] using Rayon work-stealing.
@@ -25,7 +26,7 @@ impl Solver for RpnParSolver {
     }
 
     fn solve_one(&self, numbers: &[i64], target: i64) -> Option<Vec<Token>> {
-        let sorted = sorted_copy(numbers);
+        let sorted = sorted_desc(numbers);
         if sorted.contains(&target) {
             return Some(vec![Token::Num(target)]);
         }
@@ -41,7 +42,7 @@ impl Solver for RpnParSolver {
     }
 
     fn solve_all(&self, numbers: &[i64], target: i64) -> Vec<Vec<Token>> {
-        let sorted = sorted_copy(numbers);
+        let sorted = sorted_desc(numbers);
         let mut results = Vec::new();
         if sorted.contains(&target) {
             results.push(vec![Token::Num(target)]);
@@ -59,12 +60,6 @@ impl Solver for RpnParSolver {
         results.extend(parallel);
         results
     }
-}
-
-fn sorted_copy(numbers: &[i64]) -> Vec<i64> {
-    let mut sorted = numbers.to_vec();
-    sorted.sort_unstable();
-    sorted
 }
 
 /// Generates all duplicate-free ordered starting pairs `(i, j)` for the first two stack entries.

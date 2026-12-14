@@ -15,3 +15,9 @@ pub use dp::SubsetDpSolver;
 pub use rpn_naive::RpnNaiveSolver;
 pub use rpn_par::RpnParSolver;
 pub use rpn_pruned::RpnPrunedSolver;
+
+pub(crate) fn sorted_desc(numbers: &[i64]) -> Vec<i64> {
+    let mut sorted = numbers.to_vec();
+    sorted.sort_unstable_by(|a, b| b.cmp(a));
+    sorted
+}

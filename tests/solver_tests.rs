@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::time::Instant;
 
 use numbersround::{
-    CanonExpr, RpnNaiveSolver, RpnParSolver, RpnPrunedSolver, Solver, SubsetDpSolver,
+    CanonExpr, RpnNaiveSolver, RpnParSolver, RpnPrunedSolver, Solver, SubsetDpSolver, Token,
     canonical_key, deduplicate_solutions, verify_solution,
 };
 
@@ -350,5 +350,129 @@ fn benchmark_compiler_cases() {
         let elapsed = start.elapsed();
         assert_eq!(res.is_some(), case.solvable);
         println!("| {label} | {name} | {elapsed:.2?} |");
+    }
+}
+
+#[test]
+#[ignore]
+fn find_unsolvable_targets() {
+    let numbers = [25, 75, 3, 6, 8, 9];
+    let solver = SubsetDpSolver;
+    let missing: Vec<i64> = (100..=999)
+        .filter(|&t| solver.solve_one(&numbers, t).is_none())
+        .collect();
+    println!("Unreachable ({}): {:?}", missing.len(), missing);
+}
+
+#[test]
+#[ignore]
+fn throughput_curve_csv() {
+    use std::time::{Duration, Instant};
+
+    let nums = [25, 50, 75, 1, 2, 3, 7];
+    let solvers: Vec<Box<dyn Solver>> = vec![
+        Box::new(RpnNaiveSolver),
+        Box::new(RpnPrunedSolver),
+        Box::new(RpnParSolver),
+        Box::new(SubsetDpSolver),
+    ];
+
+    println!("# nums: {:?} #{}", nums, nums.len());
+    println!("solver,elapsed_s,targets_checked");
+    for solver in &solvers {
+        let name = solver.name();
+        let start = Instant::now();
+        let mut target = 500;
+        let mut count = 0u64;
+        let mut next_mark = 1u64; // alle 1s ein Datenpunkt bis 60s
+
+        while start.elapsed() < Duration::from_secs(60) {
+            let _ = solver.solve_one(&nums, target);
+            target += 1;
+            count += 1;
+
+            let secs = start.elapsed().as_secs();
+            if secs >= next_mark {
+                println!("{},{},{}", name, secs, count);
+                next_mark = secs + 1;
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore]
+fn compare_naive_vs_pruned_csv() {
+    use std::time::Instant;
+
+    let nums = [25, 50, 75, 1, 2, 3, 7];
+    let naive = RpnNaiveSolver;
+    let pruned = RpnPrunedSolver;
+
+    println!("target,solvable,naive_us,pruned_us,ratio_naive_to_pruned,expr_len");
+    for target in 100_000..100_100 {
+        let t0 = Instant::now();
+        let res_naive = naive.solve_one(&nums, target);
+        let naive_us = t0.elapsed().as_micros();
+
+        let t1 = Instant::now();
+        let res_pruned = pruned.solve_one(&nums, target);
+        let pruned_us = t1.elapsed().as_micros().max(1);
+
+        let solvable = res_pruned.is_some();
+        let naive_len = res_naive.as_ref().map(|e| e.len()).unwrap_or(0);
+        let pruned_len = res_pruned.as_ref().map(|e| e.len()).unwrap_or(0);
+        let ratio = naive_us as f64 / pruned_us as f64;
+
+        println!(
+            "{},{},{},{},{:.2},{},{}",
+            target, solvable, naive_us, pruned_us, ratio, naive_len, pruned_len
+        );
+    }
+}
+
+#[test]
+#[ignore]
+fn find_superlinear_case() {
+    use std::time::Instant;
+
+    let nums = [25, 50, 75, 1, 2, 3, 7, 8, 9];
+    let max_num = *nums.iter().max().unwrap();
+
+    let dp = SubsetDpSolver;
+    let par = RpnParSolver;
+    let pruned = RpnPrunedSolver;
+
+    let mut checked_pruned = 0;
+    for target in 2_000_000..2_005_000 {
+        if dp.solve_one(&nums, target).is_none() {
+            continue;
+        }
+
+        let t_par = Instant::now();
+        let Some(par_sol) = par.solve_one(&nums, target) else {
+            continue;
+        };
+        let par_ms = t_par.elapsed().as_secs_f64() * 1000.0;
+
+        // Nur Kandidaten, bei denen rpn-par schnell war und NICHT mit der größten Zahl startet
+        if par_ms > 50.0 || matches!(par_sol.first(), Some(Token::Num(v)) if *v == max_num) {
+            continue;
+        }
+
+        let t_pruned = Instant::now();
+        let _ = pruned.solve_one(&nums, target);
+        let pruned_ms = t_pruned.elapsed().as_secs_f64() * 1000.0;
+        let speedup = pruned_ms / par_ms.max(0.001);
+
+        println!(
+            "target={target} | first={:?} | pruned={pruned_ms:.1}ms | par={par_ms:.2}ms | speedup={speedup:.1}x",
+            par_sol.first()
+        );
+
+        checked_pruned += 1;
+        if speedup > 50.0 || checked_pruned >= 10 {
+            break;
+        }
     }
 }

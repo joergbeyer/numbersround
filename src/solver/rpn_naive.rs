@@ -1,5 +1,6 @@
 //! Stage 1: unpruned Reverse Polish Notation (RPN) backtracking baseline.
 
+use super::sorted_desc;
 use crate::{Op, Solver, Token};
 
 /// Unpruned RPN backtracking solver without symmetry breaking or duplicate elimination.
@@ -20,13 +21,15 @@ impl Solver for RpnNaiveSolver {
     }
 
     fn solve_one(&self, numbers: &[i64], target: i64) -> Option<Vec<Token>> {
-        let mut ctx = SearchContext::new(numbers, target, true);
+        let sorted = sorted_desc(numbers);
+        let mut ctx = SearchContext::new(&sorted, target, true);
         ctx.search();
         ctx.solutions.into_iter().next()
     }
 
     fn solve_all(&self, numbers: &[i64], target: i64) -> Vec<Vec<Token>> {
-        let mut ctx = SearchContext::new(numbers, target, false);
+        let sorted = sorted_desc(numbers);
+        let mut ctx = SearchContext::new(&sorted, target, false);
         ctx.search();
         ctx.solutions
     }

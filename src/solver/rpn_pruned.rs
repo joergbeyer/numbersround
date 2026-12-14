@@ -2,7 +2,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use crate::{Op, Solver, Token};
+use crate::{Op, Solver, Token, solver::sorted_desc};
 
 /// Pruned RPN backtracking solver with algebraic symmetry breaking.
 ///
@@ -18,25 +18,24 @@ use crate::{Op, Solver, Token};
 /// with `O(n)` working memory.
 pub struct RpnPrunedSolver;
 
+fn run_search(numbers: &[i64], target: i64, stop_after_first: bool) -> Vec<Vec<Token>> {
+    let sorted = sorted_desc(numbers);
+    let mut ctx = SearchContext::new(&sorted, target, stop_after_first);
+    ctx.search();
+    ctx.into_solutions()
+}
+
 impl Solver for RpnPrunedSolver {
     fn name(&self) -> &'static str {
         "rpn-pruned"
     }
 
     fn solve_one(&self, numbers: &[i64], target: i64) -> Option<Vec<Token>> {
-        let mut sorted = numbers.to_vec();
-        sorted.sort_unstable();
-        let mut ctx = SearchContext::new(&sorted, target, true);
-        ctx.search();
-        ctx.into_solutions().into_iter().next()
+        run_search(numbers, target, true).into_iter().next()
     }
 
     fn solve_all(&self, numbers: &[i64], target: i64) -> Vec<Vec<Token>> {
-        let mut sorted = numbers.to_vec();
-        sorted.sort_unstable();
-        let mut ctx = SearchContext::new(&sorted, target, false);
-        ctx.search();
-        ctx.into_solutions()
+        run_search(numbers, target, false)
     }
 }
 

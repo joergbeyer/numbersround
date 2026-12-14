@@ -78,6 +78,10 @@ struct Cli {
     /// RNG seed for reproducible puzzle generation (random if omitted)
     #[arg(long)]
     seed: Option<u64>,
+
+    /// Suppress header lines (Solver, Numbers, Target)
+    #[arg(short, long)]
+    quiet: bool,
 }
 
 fn build_puzzle(cli: &Cli) -> (Puzzle, Option<u64>) {
@@ -133,12 +137,14 @@ fn main() {
     let solver = cli.solver.build();
     let (puzzle, seed) = build_puzzle(&cli);
 
-    println!("Solver:  {} (mode: {:?})", solver.name(), cli.mode);
-    if let Some(s) = seed {
-        println!("Seed:    {s}");
+    if !cli.quiet {
+        println!("Solver:  {} (mode: {:?})", solver.name(), cli.mode);
+        if let Some(s) = seed {
+            println!("Seed:    {s}");
+        }
+        println!("Numbers: {:?}", puzzle.numbers);
+        println!("Target:  {}\n", puzzle.target);
     }
-    println!("Numbers: {:?}", puzzle.numbers);
-    println!("Target:  {}\n", puzzle.target);
 
     match cli.mode {
         SolveMode::One => run_solve_one(solver.as_ref(), &puzzle),
