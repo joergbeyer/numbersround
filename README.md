@@ -1,6 +1,6 @@
 # numbersround
 
-A solver for the **Countdown Numbers Round** puzzle written in Rust, exploring four algorithmic stages—from naive Reverse Polish Notation (RPN) backtracking to parallel bottom-up subset dynamic programming.
+A solver for the **Countdown Numbers Round** puzzle written in Rust, exploring four algorithmic stages—from naive Reverse Polish Notation (RPN) backtracking to parallel bottom-up subset dynamic programming. See [blog.joergbeyer.com](https://blog.joergbeyer.com/posts/countdown-numbers-round-rust/) for more.
 
 ## Rules
 
@@ -107,3 +107,7 @@ cargo test
 # Generate 60-second throughput CSV (n = 7, starting at target 500)
 cargo test --release throughput_curve_csv -- --ignored --nocapture
 ```
+
+## License
+
+Licensed under the [MIT License](LICENSE).
